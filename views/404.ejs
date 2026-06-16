@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>404 — Not Found</title>
+  <%- include('partials/head') %>
+</head>
+<body>
+<div class="container">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+    <button class="theme-toggle" onclick="toggleTheme()">
+      <span class="icon" id="themeIcon">🌙</span>
+      <span id="themeLabel">Dark</span>
+    </button>
+  </div>
+  <div class="not-found">
+    <h1>404</h1>
+    <p>This short URL doesn't exist or has been deleted.</p>
+    <a href="/" class="btn btn-primary">← Go home</a>
+  </div>
+</div>
+<%- include('partials/theme-script') %>
+</body>
+</html>

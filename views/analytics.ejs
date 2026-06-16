@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Analytics — <%= url.short %></title>
+  <%- include('partials/head') %>
+</head>
+<body>
+<div class="container">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
+    <a href="/" class="back-link"><span class="back-arrow">←</span>Back to dashboard</a>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+      <span class="icon" id="themeIcon">🌙</span>
+      <span id="themeLabel">Dark</span>
+    </button>
+  </div>
+
+  <div class="section-title">Analytics — per link detail</div>
+  <div class="card">
+
+    <div class="analytics-header">
+      <div class="short">
+        <%= baseUrl %>/<%= url.short %>
+        <span class="badge badge-<%= url.status.toLowerCase() %>"><%= url.status %></span>
+      </div>
+      <div class="original">→ <%= url.full %></div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="stat-card">
+        <div class="num"><%= url.clicks.toLocaleString() %></div>
+        <div class="label">Total clicks</div>
+      </div>
+      <div class="stat-card">
+        <div class="num"><%= uniqueVisitors.toLocaleString() %></div>
+        <div class="label">Unique visitors</div>
+      </div>
+      <div class="stat-card">
+        <div class="num"><%= mobilePercent %>%</div>
+        <div class="label">Mobile traffic</div>
+      </div>
+      <div class="stat-card">
+        <div class="num"><%= daysActive %></div>
+        <div class="label">Days active</div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <h3>Clicks over time</h3>
+      <%
+        const maxCount = Math.max(...last7Days.map(d => d.count), 1);
+      %>
+      <div class="bar-chart">
+        <% last7Days.forEach(day => { %>
+          <div class="bar"
+            style="height: <%= Math.max(4, Math.round((day.count / maxCount) * 80)) %>px;"
+            title="<%= day.date %>: <%= day.count %> clicks">
+          </div>
+        <% }) %>
+      </div>
+      <div class="chart-labels">
+        <span>7 days ago</span>
+        <span>today</span>
+      </div>
+    </div>
+
+    <% if (referrers.length > 0) { %>
+    <div style="margin-bottom:1.5rem;">
+      <h3 style="font-size:0.88rem;font-weight:500;color:var(--text-secondary);margin-bottom:10px;">Top referrers</h3>
+      <div class="referrer-list">
+        <% referrers.forEach(ref => { %>
+        <div class="referrer-item">
+          <span class="referrer-name"><%= ref.name %></span>
+          <div class="referrer-bar-wrap">
+            <div class="referrer-bar" style="width:<%= ref.percent %>%;"></div>
+          </div>
+          <span class="referrer-pct"><%= ref.percent %>%</span>
+        </div>
+        <% }) %>
+      </div>
+    </div>
+    <% } else { %>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1.5rem;">No click data yet. Share your link to start tracking!</p>
+    <% } %>
+
+    <hr style="border:none;border-top:1px solid var(--divider);margin:1.5rem 0;" />
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.82rem;color:var(--text-muted);">
+      <div>Created: <span style="color:var(--text-secondary);"><%= url.createdAt.toLocaleDateString('en-IN') %></span></div>
+      <% if (url.expiresAt) { %>
+        <div>Expires: <span style="color:var(--text-secondary);"><%= url.expiresAt.toLocaleDateString('en-IN') %></span></div>
+      <% } %>
+      <% if (url.maxClicks) { %>
+        <div>Max clicks: <span style="color:var(--text-secondary);"><%= url.maxClicks %></span></div>
+      <% } %>
+      <% if (url.password) { %>
+        <div>Password: <span style="color:var(--badge-custom-text);">Protected 🔒</span></div>
+      <% } %>
+    </div>
+
+    <div style="margin-top:1.5rem;display:flex;gap:10px;">
+      <a href="/<%= url.short %>" target="_blank" class="btn btn-primary">🔗 Visit link</a>
+      <form action="/delete/<%= url._id %>" method="POST" onsubmit="return confirm('Delete this URL?')">
+        <button type="submit" class="btn btn-danger">Delete</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<%- include('partials/theme-script') %>
+</body>
+</html>

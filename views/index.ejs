@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Shortly — URL Shortener</title>
+  <%- include('partials/head') %>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- HEADER -->
+    <div class="site-header">
+      <div>
+        <h1>URL Shortener</h1>
+        <p>Shorten any URL. Track every click.</p>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+        <span class="icon" id="themeIcon">🌙</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+
+    <!-- ALERTS -->
+    <% if (error) { %>
+      <div class="alert alert-error">⚠ <%= error %>
+      </div>
+      <% } %>
+        <% if (success) { %>
+          <div class="alert alert-success">
+            ✅ URL shortened!
+            <strong><a href="/<%= success %>" style="color:inherit;">
+                <%= baseUrl %>/<%= success %>
+              </a></strong>
+          </div>
+          <% } %>
+
+            <!-- SHORTEN FORM CARD -->
+            <div class="section-title">1. Shorten a URL</div>
+            <div class="card">
+              <form class="shorten-form" action="/shortUrls" method="POST">
+                <input type="text" name="fullUrl" placeholder="Paste your long URL here..." required />
+                <button type="submit" class="btn btn-primary">Shorten</button>
+              </form>
+
+              <% if (success) { %>
+                <div class="result-box">
+                  <div>
+                    <a href="/<%= success %>" target="_blank">
+                      <%= baseUrl %>/<%= success %>
+                    </a>
+                    <p>Ready to share!</p>
+                  </div>
+                  <div class="result-actions">
+                    <button class="btn btn-outline" onclick="copyUrl('<%= baseUrl %>/<%= success %>')">📋 Copy</button>
+                  </div>
+                </div>
+                <% } %>
+
+                  <!-- Advanced Options Toggle -->
+                  <button class="advanced-toggle" type="button" onclick="toggleAdvanced()">
+                    ⚙ Advanced options
+                  </button>
+
+                  <div class="advanced-section" id="advancedSection">
+                    <form action="/shortUrls" method="POST" style="margin-top:1rem;">
+                      <div class="form-group" style="margin-bottom:12px;">
+                        <label>Long URL</label>
+                        <input type="text" name="fullUrl" placeholder="https://your-long-url.com" />
+                      </div>
+                      <div class="form-group" style="margin-bottom:12px;">
+                        <label>Custom alias (optional)</label>
+                        <div class="alias-input-wrap">
+                          <span class="alias-prefix">
+                            <%= baseUrl %>/
+                          </span>
+                          <input type="text" name="customAlias" placeholder="my-custom-slug"
+                            style="border-radius:0 8px 8px 0;flex:1;" />
+                        </div>
+                      </div>
+                      <div class="form-grid" style="margin-bottom:12px;">
+                        <div class="form-group">
+                          <label>Password protect</label>
+                          <input type="password" name="password" placeholder="Optional password" />
+                        </div>
+                        <div class="form-group">
+                          <label>Expiry date</label>
+                          <input type="date" name="expiresAt" />
+                        </div>
+                      </div>
+                      <div class="form-group" style="margin-bottom:12px;">
+                        <label>Max clicks limit</label>
+                        <input type="number" name="maxClicks" placeholder="e.g. 1000 (blank = unlimited)" min="1" />
+                      </div>
+                      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Shorten
+                        with options</button>
+                    </form>
+                  </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div class="section-title">2. Your links</div>
+            <div class="card">
+
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div class="num">
+                    <%= totalLinks %>
+                  </div>
+                  <div class="label">Total links</div>
+                </div>
+                <div class="stat-card">
+                  <div class="num">
+                    <%= totalClicks.toLocaleString() %>
+                  </div>
+                  <div class="label">Total clicks</div>
+                </div>
+                <div class="stat-card">
+                  <div class="num">
+                    <%= todayClicks %>
+                  </div>
+                  <div class="label">Today's clicks</div>
+                </div>
+              </div>
+
+              <div class="filter-bar">
+                <input type="text" placeholder="Search links..." id="searchInput" oninput="filterUrls()" />
+                <div class="filter-tabs">
+                  <span class="filter-tab active" onclick="setFilter('all', this)">All</span>
+                  <span class="filter-tab" onclick="setFilter('Active', this)">Active</span>
+                  <span class="filter-tab" onclick="setFilter('Custom', this)">Custom</span>
+                  <span class="filter-tab" onclick="setFilter('Expired', this)">Expired</span>
+                </div>
+              </div>
+
+              <div class="url-list" id="urlList">
+                <% if (urls.length===0) { %>
+                  <div class="empty-state">No URLs yet. Shorten your first URL above! 👆</div>
+                  <% } %>
+                    <% urls.forEach(url=> { %>
+                      <div class="url-item" data-status="<%= url.status %>" data-short="<%= url.short %>"
+                        data-full="<%= url.full %>">
+                        <div class="url-info">
+                          <a href="/<%= url.short %>" target="_blank" class="short-link">
+                            <%= baseUrl %>/<%= url.short %>
+                          </a>
+                          <div class="full-url">
+                            <%= url.full %>
+                          </div>
+                        </div>
+                        <div class="click-count">
+                          <div class="num">
+                            <%= url.clicks.toLocaleString() %>
+                          </div>
+                          <div class="lbl">clicks</div>
+                        </div>
+                        <span class="badge badge-<%= url.status.toLowerCase() %>">
+                          <%= url.status %>
+                        </span>
+                        <a href="/analytics/<%= url.short %>" class="btn btn-outline"
+                          style="padding:5px 10px;font-size:1.125rem;" title="Analytics">📊</a>
+                        <form action="/delete/<%= url._id %>" method="POST"
+                          onsubmit="return confirm('Delete this URL?')">
+                          <button type="submit" class="btn btn-danger">Delete</button>
+                        </form>
+                      </div>
+                      <% }) %>
+              </div>
+            </div>
+
+  </div>
+
+  <%- include('partials/theme-script') %>
+    <script>
+      let currentFilter = 'all';
+
+      function toggleAdvanced() {
+        document.getElementById('advancedSection').classList.toggle('open');
+      }
+
+      function copyUrl(url) {
+        navigator.clipboard.writeText(url).then(() => alert('Copied: ' + url));
+      }
+
+      function setFilter(filter, el) {
+        currentFilter = filter;
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        filterUrls();
+      }
+
+      function filterUrls() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        document.querySelectorAll('.url-item').forEach(item => {
+          const matchFilter = currentFilter === 'all' || item.dataset.status === currentFilter;
+          const matchSearch = item.dataset.short.includes(search) || item.dataset.full.toLowerCase().includes(search);
+          item.style.display = (matchFilter && matchSearch) ? 'flex' : 'none';
+        });
+      }
+    </script>
+</body>
+
+</html>
